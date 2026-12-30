@@ -13,7 +13,6 @@ jobs:
         shell: pwsh
         run: |
           git clone https://github.com/microsoft/vcpkg C:\vcpkg-pinned
-          git -C C:\vcpkg-pinned checkout $env:VCPKG_BASELINE
           C:\vcpkg-pinned\bootstrap-vcpkg.bat -disableMetrics
 
       - name: Set registry baselines
