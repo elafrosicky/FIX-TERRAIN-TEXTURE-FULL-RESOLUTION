@@ -39,8 +39,8 @@ jobs:
           name: FullLandTextures
           path: build/Release/FullLandTextures.dll
           if-no-files-found: error
-          
-     - name: Show vcpkg errors
+
+      - name: Show vcpkg errors
         if: failure()
         shell: pwsh
         run: |
