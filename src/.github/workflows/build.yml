@@ -1,0 +1,41 @@
+name: Build SKSE plugin
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-2022
+    env:
+      VCPKG_BASELINE: a34c873a9717a888f58dc05268dea15592c2f0ff  # vcpkg 2024.03.25
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Get vcpkg
+        shell: pwsh
+        run: |
+          git clone https://github.com/microsoft/vcpkg C:\vcpkg-pinned
+          git -C C:\vcpkg-pinned checkout $env:VCPKG_BASELINE
+          C:\vcpkg-pinned\bootstrap-vcpkg.bat -disableMetrics
+
+      - name: Set registry baselines
+        shell: pwsh
+        run: |
+          $m = Get-Content vcpkg.json -Raw | ConvertFrom-Json
+          $m | Add-Member -Force -NotePropertyName 'builtin-baseline' -NotePropertyValue $env:VCPKG_BASELINE
+          $m | ConvertTo-Json -Depth 10 | Set-Content vcpkg.json
+
+          $head = (git ls-remote https://gitlab.com/colorglass/vcpkg-colorglass HEAD).Split("`t")[0]
+          $c = Get-Content vcpkg-configuration.json -Raw | ConvertFrom-Json
+          $c.registries[0].baseline = $head
+          $c | ConvertTo-Json -Depth 10 | Set-Content vcpkg-configuration.json
+
+      - name: Configure
+        run: cmake -B build -S . -G "Visual Studio 17 2022" -A x64 -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg-pinned/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FullLandTextures
+          path: build/Release/FullLandTextures.dll
+          if-no-files-found: error
