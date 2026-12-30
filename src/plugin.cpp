@@ -42,7 +42,10 @@ namespace
         spdlog::set_default_logger(std::move(log));
     }
 }
-
+SKSEPluginInfo(
+    .Version = REL::Version{ 1, 0, 0, 0 },
+    .Name = "FullLandTextures"
+)
 SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
     SKSE::Init(a_skse);
