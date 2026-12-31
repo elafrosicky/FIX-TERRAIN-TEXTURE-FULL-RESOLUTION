@@ -4,17 +4,27 @@
 
 namespace
 {
-    struct SetupMaterialHook
+    struct SetupGeometryHook
     {
-        static void thunk(RE::BSShader* a_shader, const RE::BSShaderMaterial* a_material)
+        static void thunk(RE::BSShader* a_shader, RE::BSRenderPass* a_pass, std::uint32_t a_flags)
         {
-            if (a_material &&
-                a_material->GetFeature() == RE::BSShaderMaterial::Feature::kMultiTexLandLODBlend) {
-                auto* land = static_cast<RE::BSLightingShaderMaterialLandscape*>(
-                    const_cast<RE::BSShaderMaterial*>(a_material));
-                    land->terrainTexFade = 1.0f;  // solo prueba
+            if (a_pass && a_pass->shaderProperty && a_pass->shaderProperty->material) {
+                auto* material = a_pass->shaderProperty->material;
+                const auto feature = material->GetFeature();
+                if (feature == RE::BSShaderMaterial::Feature::kMultiTexLand ||
+                    feature == RE::BSShaderMaterial::Feature::kMultiTexLandLODBlend) {
+                    auto* land = static_cast<RE::BSLightingShaderMaterialLandscape*>(material);
+                    static int count = 0;
+                    if (count < 30 && (land->landBlendParams.blue != 0.0f || land->landBlendParams.alpha != 0.0f)) {
+                        ++count;
+                        SKSE::log::info("feature {} centro = {}, {}", static_cast<int>(feature),
+                            land->landBlendParams.blue, land->landBlendParams.alpha);
+                    }
+                    land->landBlendParams.blue = 0.0f;
+                    land->landBlendParams.alpha = 0.0f;
+                }
             }
-            func(a_shader, a_material);
+            func(a_shader, a_pass, a_flags);
         }
 
         static inline REL::Relocation<decltype(thunk)> func;
@@ -22,7 +32,7 @@ namespace
         static void Install()
         {
             REL::Relocation<std::uintptr_t> vtbl{ RE::VTABLE_BSLightingShader[0] };
-            func = vtbl.write_vfunc(0x4, thunk);
+            func = vtbl.write_vfunc(0x6, thunk);  // SetupGeometry
         }
     };
 
@@ -49,7 +59,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
     SKSE::Init(a_skse);
     InitLog();
-    SetupMaterialHook::Install();
+    SetupGeometryHook::Install();
     SKSE::log::info("FullLandTextures: hook instalado");
     return true;
 }
